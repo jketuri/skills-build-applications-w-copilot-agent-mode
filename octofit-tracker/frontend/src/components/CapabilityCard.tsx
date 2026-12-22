@@ -1,27 +1,23 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { getJson } from '../api/client.js';
 
 type Props<T> = {
   title: string;
   description: string;
-  endpoint: string;
-  dataKey: string;
+  loadItems: () => Promise<T[]>;
   emptyText: string;
   renderItem: (item: T) => ReactNode;
 };
 
-export function CapabilityCard<T>({ title, description, endpoint, dataKey, emptyText, renderItem }: Props<T>) {
+export function CapabilityCard<T>({ title, description, loadItems, emptyText, renderItem }: Props<T>) {
   const [items, setItems] = useState<T[]>([]);
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
     let active = true;
-    getJson<Record<string, unknown>>(endpoint).then((response) => {
-      const result = response[dataKey];
-      if (!Array.isArray(result)) throw new Error(`Expected ${dataKey} in the API response`);
+    loadItems().then((result) => {
       if (active) {
-        setItems(result as T[]);
+        setItems(result);
         setStatus('success');
       }
     }).catch((error: unknown) => {
@@ -33,7 +29,7 @@ export function CapabilityCard<T>({ title, description, endpoint, dataKey, empty
     return () => {
       active = false;
     };
-  }, [dataKey, endpoint]);
+  }, [loadItems]);
 
   return <section className="card h-100"><div className="card-body">
     <h2 className="h4">{title}</h2>
